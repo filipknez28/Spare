@@ -11,6 +11,7 @@ import {
   type AppEntry,
   type DayLog,
 } from "@/lib/store";
+import { readAppUsage } from "@/lib/usage.server";
 import { formatDuration, parseDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -113,19 +114,27 @@ function UrePage() {
   const [digits, setDigits] = useState("");
   const [wrong, setWrong] = useState(false);
   const [shake, setShake] = useState(0);
+  /** Days fetched from the database after the code check (parents' devices). */
+  const [serverDays, setServerDays] = useState<ParentDay[] | null>(null);
 
   useEffect(() => {
     setMounted(true);
     setSharedDays(decodeShare());
   }, []);
 
-  const days = useMemo(
-    () =>
-      sharedDays && Object.keys(logs).length === 0
-        ? sharedDays
-        : collectDays(logs),
-    [logs, sharedDays],
-  );
+  const days = useMemo(() => {
+    if (sharedDays && Object.keys(logs).length === 0) return sharedDays;
+    const local = collectDays(logs);
+    if (!serverDays) return local;
+    // Server rows as the base so parents see the data on any device; the
+    // device's own log wins per day when both know a date (it is fresher).
+    const merged = new Map<string, ParentDay>();
+    for (const day of serverDays) merged.set(day.dateKey, day);
+    for (const day of local) merged.set(day.dateKey, day);
+    return [...merged.values()].sort((a, b) =>
+      b.dateKey.localeCompare(a.dateKey),
+    );
+  }, [logs, sharedDays, serverDays]);
 
   const push = (key: string) => {
     if (key === "delete") {
@@ -140,6 +149,24 @@ function UrePage() {
     if (next.length === PARENT_CODE.length) {
       if (next === PARENT_CODE) {
         setUnlocked(true);
+        // The code is also checked server-side; only with the right one do
+        // usage rows leave the database.
+        void readAppUsage({ data: { pin: next } })
+          .then((res) => {
+            if (!res.ok) return;
+            setServerDays(
+              res.days.map((day) => ({
+                dateKey: day.day,
+                totalMinutes: day.totalMinutes,
+                apps: day.apps.map((app) => ({
+                  name: app.app,
+                  minutes: app.minutes,
+                  comment: app.comment || undefined,
+                })),
+              })),
+            );
+          })
+          .catch(() => undefined);
         return;
       }
       setWrong(true);

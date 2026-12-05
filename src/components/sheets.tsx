@@ -11,6 +11,7 @@ import {
   useSpareStore,
   type AppEntry,
 } from "@/lib/store";
+import { saveAppUsage } from "@/lib/usage.server";
 import { clampMinutes, formatDuration, parseDateKey } from "@/lib/time";
 
 const APP_INPUT_CLASS =
@@ -72,12 +73,33 @@ export function LogSheet({ dateKey, onClose }: LogSheetProps) {
         description: `${formatDuration(spent)} on ${format(date, "EEEE d MMM")}`,
       });
     }
+    // Sync the per-app rows to the database so the parents' web view sees
+    // them from any device, not just this one.
+    void saveAppUsage({
+      data: {
+        day: dateKey,
+        entries: byApp
+          ? apps.map((app) => ({
+              app: app.name,
+              minutes: app.minutes,
+              comment: app.comment ?? "",
+            }))
+          : [],
+      },
+    }).catch(() => {
+      toast.error("Couldn't sync to the web", {
+        description: "The day is saved on this device; the parent view may lag behind.",
+      });
+    });
     onClose();
   };
 
   const remove = () => {
     if (!dateKey) return;
     clearDay(dateKey);
+    void saveAppUsage({ data: { day: dateKey, entries: [] } }).catch(
+      () => undefined,
+    );
     toast("Cleared", { description: format(date, "EEEE d MMM") });
     onClose();
   };
