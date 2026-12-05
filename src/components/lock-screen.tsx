@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Keypad, PinDots } from "@/components/keypad";
 import {
@@ -107,6 +108,12 @@ export function LockScreen({ account, onUnlock }: LockScreenProps) {
             ? "Forgot passcode? Tap again to reset the app (erases all data)"
             : "Forgot passcode?"}
         </button>
+        <Link
+          to="/ure"
+          className="rounded-full bg-card px-4 py-2 text-xs font-medium text-muted-foreground shadow-border transition-colors hover:bg-accent hover:text-foreground"
+        >
+          Poglej ure
+        </Link>
       </div>
     </main>
   );
