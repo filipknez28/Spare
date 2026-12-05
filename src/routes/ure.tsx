@@ -11,7 +11,7 @@ import {
   type AppEntry,
   type DayLog,
 } from "@/lib/store";
-import { readAppUsage } from "@/lib/usage.server";
+import { readAppUsage } from "@/lib/usage";
 import { formatDuration, parseDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 

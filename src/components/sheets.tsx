@@ -11,7 +11,7 @@ import {
   useSpareStore,
   type AppEntry,
 } from "@/lib/store";
-import { saveAppUsage } from "@/lib/usage.server";
+import { saveAppUsage } from "@/lib/usage";
 import { clampMinutes, formatDuration, parseDateKey } from "@/lib/time";
 
 const APP_INPUT_CLASS =
